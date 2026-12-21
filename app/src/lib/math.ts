@@ -10,7 +10,7 @@ export type TierQuote = {
   shifted: boolean;
 };
 
-const THRESHOLDS: Record<number, { next: number; upgrade: number; shift: number }> = {
+export const THRESHOLDS: Record<number, { next: number; upgrade: number; shift: number }> = {
   0: { next: 1, upgrade: 3_000_000, shift: 5_200_000 },
   1: { next: 2, upgrade: 6_400_000, shift: 11_000_000 },
   2: { next: 3, upgrade: 16_000_000, shift: 28_000_000 },

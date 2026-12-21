@@ -16,12 +16,31 @@ export const RARITY_LABEL: Record<Rarity, string> = {
   4: "Mythic",
 };
 
+export const RARITY_SYMBOL: Record<Rarity, string> = {
+  0: "◆",
+  1: "◆◆",
+  2: "★",
+  3: "★★",
+  4: "♛",
+};
+
+export const RARITY_PALETTE: Record<
+  Rarity,
+  { frame: string; art: string; badge: string; badgeText: string; accent: string }
+> = {
+  0: { frame: "#7B8791", art: "#DCE2E7", badge: "#4B5560", badgeText: "#FFFFFF", accent: "#9AA5AE" },
+  1: { frame: "#1F9A55", art: "#CFEFDC", badge: "#167A42", badgeText: "#FFFFFF", accent: "#49BF7A" },
+  2: { frame: "#2451D6", art: "#D6E1FF", badge: "#1B3EAB", badgeText: "#FFFFFF", accent: "#5C82F0" },
+  3: { frame: "#7B2FBE", art: "#E7D6F8", badge: "#61239A", badgeText: "#FFFFFF", accent: "#A45FDC" },
+  4: { frame: "#C9A227", art: "#1B1914", badge: "#E6C453", badgeText: "#1B1914", accent: "#F0D77A" },
+};
+
 export const RARITY_ACCENT: Record<Rarity, string> = {
-  0: "#5C6B73",
-  1: "#3F6F5B",
-  2: "#2C4A7C",
-  3: "#6B3A5D",
-  4: "#8A7040",
+  0: RARITY_PALETTE[0].frame,
+  1: RARITY_PALETTE[1].frame,
+  2: RARITY_PALETTE[2].frame,
+  3: RARITY_PALETTE[3].frame,
+  4: RARITY_PALETTE[4].frame,
 };
 
 export const CATALOG: CatalogCard[] = [

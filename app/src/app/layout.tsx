@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans, Newsreader } from "next/font/google";
+import { Archivo_Narrow, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { BufferPolyfill } from "@/components/BufferPolyfill";
 import "./globals.css";
 
@@ -9,10 +9,11 @@ const sans = IBM_Plex_Sans({
   weight: ["400", "500", "600"],
 });
 
-const serif = Newsreader({
-  variable: "--font-serif",
+const display = Archivo_Narrow({
+  variable: "--font-display",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["600", "700"],
+  style: ["normal", "italic"],
 });
 
 const mono = IBM_Plex_Mono({
@@ -33,7 +34,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
+      <body className={`${sans.variable} ${display.variable} ${mono.variable}`}>
         <BufferPolyfill />
         {children}
       </body>
