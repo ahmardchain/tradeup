@@ -13,7 +13,7 @@ export const RARITY_LABEL: Record<Rarity, string> = {
   1: "Uncommon",
   2: "Rare",
   3: "Epic",
-  4: "Mythic",
+  4: "Legendary",
 };
 
 export const RARITY_SYMBOL: Record<Rarity, string> = {
@@ -28,11 +28,11 @@ export const RARITY_PALETTE: Record<
   Rarity,
   { frame: string; art: string; badge: string; badgeText: string; accent: string }
 > = {
-  0: { frame: "#7B8791", art: "#DCE2E7", badge: "#4B5560", badgeText: "#FFFFFF", accent: "#9AA5AE" },
-  1: { frame: "#1F9A55", art: "#CFEFDC", badge: "#167A42", badgeText: "#FFFFFF", accent: "#49BF7A" },
-  2: { frame: "#2451D6", art: "#D6E1FF", badge: "#1B3EAB", badgeText: "#FFFFFF", accent: "#5C82F0" },
-  3: { frame: "#7B2FBE", art: "#E7D6F8", badge: "#61239A", badgeText: "#FFFFFF", accent: "#A45FDC" },
-  4: { frame: "#C9A227", art: "#1B1914", badge: "#E6C453", badgeText: "#1B1914", accent: "#F0D77A" },
+  0: { frame: "#475569", art: "#E2E8F0", badge: "#475569", badgeText: "#FFFFFF", accent: "#64748B" },
+  1: { frame: "#0F9D58", art: "#D1FAE5", badge: "#0F9D58", badgeText: "#FFFFFF", accent: "#0F9D58" },
+  2: { frame: "#1D4ED8", art: "#DBEAFE", badge: "#1D4ED8", badgeText: "#FFFFFF", accent: "#2563EB" },
+  3: { frame: "#6D28D9", art: "#EDE9FE", badge: "#6D28D9", badgeText: "#FFFFFF", accent: "#7C3AED" },
+  4: { frame: "#D4AF37", art: "#111315", badge: "#D4AF37", badgeText: "#111315", accent: "#F1D77A" },
 };
 
 export const RARITY_ACCENT: Record<Rarity, string> = {

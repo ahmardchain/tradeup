@@ -1,25 +1,16 @@
 import type { Metadata } from "next";
-import { Archivo_Narrow, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { Geist_Mono, Inter } from "next/font/google";
 import { BufferPolyfill } from "@/components/BufferPolyfill";
 import "./globals.css";
 
-const sans = IBM_Plex_Sans({
+const sans = Inter({
   variable: "--font-sans",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
 });
 
-const display = Archivo_Narrow({
-  variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  style: ["normal", "italic"],
-});
-
-const mono = IBM_Plex_Mono({
+const mono = Geist_Mono({
   variable: "--font-mono",
   subsets: ["latin"],
-  weight: ["400", "500"],
 });
 
 export const metadata: Metadata = {
@@ -34,7 +25,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${sans.variable} ${display.variable} ${mono.variable}`}>
+      <body className={`${sans.variable} ${mono.variable}`}>
         <BufferPolyfill />
         {children}
       </body>

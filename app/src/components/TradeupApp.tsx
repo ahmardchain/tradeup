@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Keypair } from "@solana/web3.js";
-import { CardArt } from "@/components/CardArt";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Keypair, LAMPORTS_PER_SOL } from "@solana/web3.js";
+import { GradedSlab } from "@/components/GradedSlab";
+import { SealedPoster } from "@/components/CreaturePoster";
 import { loadOrCreateBurner } from "@/lib/burner";
 import {
   catalogById,
@@ -27,7 +28,7 @@ import {
   type ChainStep,
 } from "@/lib/chain";
 import { explorerTx } from "@/lib/constants";
-import { liveValueMicroUsd, oddsTable, quoteBundle, THRESHOLDS } from "@/lib/math";
+import { liveValueMicroUsd, oddsTable, quoteBundle } from "@/lib/math";
 import { fetchErOracle, type OracleTick } from "@/lib/oracle";
 import { saveSessionReceipt } from "@/lib/receipts";
 import { Connection } from "@solana/web3.js";
@@ -37,13 +38,16 @@ type Reveal = {
   serial: number;
   tier: number;
   inputs: { card: CatalogCard; serial: number }[];
+  inputValue: number;
 };
 
-const STEPPER = ["Binder ready", "On rollup", "Tier locked", "VRF draw", "L1 commit"];
-
-function shortKey(value: string) {
-  return `${value.slice(0, 4)}…${value.slice(-4)}`;
-}
+type Flight = {
+  card: CatalogCard;
+  serial: number;
+  valueLabel: string;
+  from: DOMRect;
+  to: DOMRect | null;
+};
 
 function shortSig(value: string) {
   return `${value.slice(0, 6)}…${value.slice(-4)}`;
@@ -61,17 +65,31 @@ export function TradeupApp() {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [steps, setSteps] = useState<ChainStep[]>([]);
-  const [phase, setPhase] = useState(0);
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const [drawing, setDrawing] = useState(false);
+  const [merging, setMerging] = useState(false);
   const [drawInputs, setDrawInputs] = useState<{ card: CatalogCard; serial: number }[]>([]);
   const [flipped, setFlipped] = useState(false);
   const [error, setError] = useState("");
+  const [burnerSol, setBurnerSol] = useState<number | null>(null);
+  const [flight, setFlight] = useState<Flight | null>(null);
+  const [popIndex, setPopIndex] = useState<number | null>(null);
+  const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const binderRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
   const refreshBinder = useCallback(async (wallet: Keypair, url: string) => {
     const { binder } = pdas(wallet.publicKey, 0n);
     const binderState = await readBinder(new Connection(url, "confirmed"), wallet, binder);
     setCards(binderState.cards.filter((card) => card.occupied));
+  }, []);
+
+  const refreshBalance = useCallback(async (wallet: Keypair) => {
+    try {
+      const lamports = await baseConnection().getBalance(wallet.publicKey);
+      setBurnerSol(lamports / LAMPORTS_PER_SOL);
+    } catch {
+      // Keep the last known balance.
+    }
   }, []);
 
   useEffect(() => {
@@ -88,6 +106,7 @@ export function TradeupApp() {
         setNonce(session.nonce);
         setSteps(session.steps);
         await refreshBinder(wallet, session.erUrl);
+        await refreshBalance(wallet);
         setReady(true);
         setStatus("Binder is live on the MagicBlock Ephemeral Rollup.");
       } catch (err) {
@@ -100,7 +119,7 @@ export function TradeupApp() {
     return () => {
       cancelled = true;
     };
-  }, [refreshBinder]);
+  }, [refreshBinder, refreshBalance]);
 
   useEffect(() => {
     let cancelled = false;
@@ -152,7 +171,7 @@ export function TradeupApp() {
       setFlipped(false);
       return;
     }
-    const id = window.setTimeout(() => setFlipped(true), 900);
+    const id = window.setTimeout(() => setFlipped(true), 420);
     return () => window.clearTimeout(id);
   }, [reveal]);
 
@@ -173,43 +192,16 @@ export function TradeupApp() {
     return quoteBundle(lead.id, trayCards.length, oracle.priceE8);
   }, [oracle, lead, trayCards]);
 
-  const thresholds = lead ? THRESHOLDS[lead.rarity] : THRESHOLDS[0];
-  const meterMax = Math.max(thresholds.shift * 1.25, bundleSum, 1);
-  const needlePct = Math.min(100, (bundleSum / meterMax) * 100);
-  const upgradePct = Math.min(100, (thresholds.upgrade / meterMax) * 100);
-  const shiftPct = Math.min(100, (thresholds.shift / meterMax) * 100);
+  const visibleSlots = Math.min(5, Math.max(3, tray.length >= 3 ? tray.length + (tray.length < 5 ? 1 : 0) : 3));
+  const binderCards = cards.filter((card) => !tray.includes(card.index));
 
-  const meterStatus = (() => {
-    if (!lead || trayCards.length === 0) return "Slot 3 duplicate cards.";
-    if (trayCards.length < 3) return `Add ${3 - trayCards.length} more card${trayCards.length === 2 ? "" : "s"} to lock a tier.`;
-    if (!quote) return "Bundle is below the upgrade threshold.";
-    if (!quote.shifted && quote.shiftThreshold !== quote.upgradeThreshold) {
-      return `Locked tier: ${RARITY_LABEL[quote.outputTier as 0 | 1 | 2 | 3 | 4]}. Shift at ${formatUsd(quote.shiftThreshold)}.`;
-    }
-    return `Locked tier: ${RARITY_LABEL[quote.outputTier as 0 | 1 | 2 | 3 | 4]}.`;
-  })();
+  const odds = quote ? oddsTable(quote.outputTier) : [];
+  const rarityOdds = useMemo(() => {
+    if (!quote) return [] as { rarity: 0 | 1 | 2 | 3 | 4; percent: number }[];
+    return [{ rarity: quote.outputTier as 0 | 1 | 2 | 3 | 4, percent: 100 }];
+  }, [quote]);
 
-  function stepperClass(index: number) {
-    const done = [
-      ready,
-      ready,
-      phase >= 1,
-      phase >= 4,
-      phase >= 5,
-    ];
-    const active = [
-      !ready,
-      ready && phase === 0,
-      phase === 1,
-      phase >= 1 && phase < 4,
-      phase === 4,
-    ];
-    if (done[index]) return "done";
-    if (active[index]) return "active";
-    return "";
-  }
-
-  async function onCardClick(card: BinderCard) {
+  async function onCardClick(card: BinderCard, source?: HTMLElement | null) {
     if (!payer || !ready || busy || reveal || drawing) return;
     const trayIndex = tray.indexOf(card.index);
     setBusy(true);
@@ -223,10 +215,32 @@ export function TradeupApp() {
         if (trayCards[0] && trayCards[0].catalogId !== card.catalogId) {
           throw new Error("Trade-up cards must be duplicates of the same catalog card");
         }
+        const meta = catalogById(card.catalogId);
+        const fromEl = source ?? binderRefs.current[card.index];
+        const from = fromEl?.getBoundingClientRect();
+        const dest = slotRefs.current[tray.length]?.getBoundingClientRect() ?? null;
+        if (meta && from) {
+          setFlight({
+            card: meta,
+            serial: card.serial,
+            valueLabel: oracle ? formatUsd(liveValueMicroUsd(meta.baseMicroUsd, oracle.priceE8)) : "—",
+            from,
+            to: null,
+          });
+          window.requestAnimationFrame(() => {
+            setFlight((current) => (current ? { ...current, to: dest } : current));
+          });
+        }
         await slotCard(payer, erUrl, card.index);
         setTray((current) => [...current, card.index]);
+        setPopIndex(card.index);
+        window.setTimeout(() => {
+          setFlight(null);
+          setPopIndex(null);
+        }, 260);
       }
     } catch (err) {
+      setFlight(null);
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
@@ -242,19 +256,18 @@ export function TradeupApp() {
     setBusy(true);
     setError("");
     setReveal(null);
+    setMerging(true);
     setDrawing(true);
     setDrawInputs(inputs);
-    setPhase(1);
     const localSteps: ChainStep[] = [...steps];
     try {
+      await new Promise((resolve) => window.setTimeout(resolve, 600));
       setStatus("Locking the live ER oracle price and requesting MagicBlock VRF");
       const confirmed = await confirmTradeup(payer, erUrl, nonce);
       localSteps.push({ label: "Confirm trade-up", signature: confirmed.signature });
-      setPhase(3);
       if (confirmed.callback) {
         localSteps.push({ label: "VRF callback", signature: confirmed.callback });
       }
-      setPhase(4);
       setStatus("VRF fulfilled. Committing the binder back to Solana devnet");
       const committed = await commitAndUndelegate(payer, erUrl, nonce);
       localSteps.push({ label: "Undelegate on ER", signature: committed.erSignature });
@@ -265,7 +278,6 @@ export function TradeupApp() {
           explorer: explorerTx(committed.baseCommit),
         });
       }
-      setPhase(5);
       try {
         const base = baseConnection();
         const { binder } = pdas(payer.publicKey, nonce);
@@ -281,8 +293,10 @@ export function TradeupApp() {
         serial: confirmed.receipt.outputCardId,
         tier: confirmed.receipt.computedTier,
         inputs,
+        inputValue: bundleSum,
       });
       setDrawing(false);
+      setMerging(false);
       saveSessionReceipt({
         player: payer.publicKey.toBase58(),
         inputCatalogId: lead.id,
@@ -297,9 +311,12 @@ export function TradeupApp() {
       });
       setSteps(localSteps);
       setTray([]);
+      setReady(false);
       setStatus("Trade-up committed. The new card is owned on Solana devnet.");
+      if (payer) await refreshBalance(payer);
     } catch (err) {
       setDrawing(false);
+      setMerging(false);
       setError(err instanceof Error ? err.message : String(err));
       setStatus("Trade-up stopped");
     } finally {
@@ -310,9 +327,10 @@ export function TradeupApp() {
   async function onTradeAgain() {
     if (!payer) return;
     setBusy(true);
+    setReady(false);
     setReveal(null);
     setDrawing(false);
-    setPhase(0);
+    setMerging(false);
     setError("");
     try {
       const session = await bootstrapSession(payer, setStatus);
@@ -320,6 +338,7 @@ export function TradeupApp() {
       setNonce(session.nonce);
       setSteps(session.steps);
       await refreshBinder(payer, session.erUrl);
+      await refreshBalance(payer);
       setReady(true);
       setStatus("Binder is live again.");
     } catch (err) {
@@ -342,298 +361,376 @@ export function TradeupApp() {
     }
   }
 
-  const odds = quote ? oddsTable(quote.outputTier) : [];
   const vrfStep = steps.find((step) => step.label === "VRF callback");
   const commitStep = steps.find((step) => step.label === "Commit on Solana L1");
-  const nextTier = thresholds.next as 0 | 1 | 2 | 3 | 4;
-  const shiftTier = Math.min(4, thresholds.next + (thresholds.next < 4 ? 1 : 0)) as 0 | 1 | 2 | 3 | 4;
+  const nextTierLabel = quote ? RARITY_LABEL[quote.outputTier as 0 | 1 | 2 | 3 | 4] : "Next tier";
 
   return (
     <main className="page">
-      <header className="masthead">
-        <div>
-          <h1 className="wordmark">Tradeup</h1>
-          <p className="pitch">
-            Trade in 3–5 duplicate collectible cards for one rarer card you actually own on Solana.
-          </p>
+      <header className="topbar">
+        <Link className="brand" href="/">
+          <span className="bars" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          TRADEUP
+        </Link>
+        <div className="top-center">
+          <div className="pill">
+            <span className={`live-dot ${tick ? "tick" : ""}`} />
+            <span className="mono" style={{ fontWeight: 600 }}>
+              SOL {oracle ? `$${oracle.priceUsd.toFixed(2)}` : "—"}
+            </span>
+            <span className="sep">·</span>
+            <span className="muted">Live ER Odds</span>
+          </div>
         </div>
-        <div className="meta-row">
-          <span className="pill">
-            <span className="live-dot" />
-            {ready ? "Live" : "Starting"} · Solana Devnet + MagicBlock ER
-          </span>
-          <span className="pill mono">
-            SOL/USD {oracle ? `$${oracle.priceUsd.toFixed(2)}` : "—"} · ER oracle
-          </span>
-          {payer ? <span className="pill mono">{shortKey(payer.publicKey.toBase58())}</span> : null}
-          <Link className="pill" href="/verify">
+        <div className="top-right">
+          <Link className="verify-link" href="/verify">
             Verify
           </Link>
+          <div className="pill">
+            <span className="muted">Burner</span>
+            <span className="sep">·</span>
+            <span className="mono" style={{ fontWeight: 600 }}>
+              {burnerSol != null ? `${burnerSol.toFixed(2)} SOL` : "—"}
+            </span>
+          </div>
         </div>
       </header>
 
-      <div className="layout">
-        <section className="binder-panel">
-          <div className="binder-head">
-            <h2>Your binder</h2>
-            <p className="hint">Pick 3–5 duplicate cards</p>
+      <section className="tray">
+        <div className="trayhead">
+          <h1>Drop 3 cards in. Trade up for 1 better card.</h1>
+          <div className="tray-meta">
+            <strong>
+              {tray.length} of {Math.max(3, tray.length)} slotted
+            </strong>
+            {" · "}
+            <span className="mono">{formatUsd(bundleSum)}</span> total
           </div>
-          <div className="binder-grid">
-            {cards.map((card) => {
-              const meta = catalogById(card.catalogId);
-              if (!meta) return null;
-              const value =
-                oracle != null ? formatUsd(liveValueMicroUsd(meta.baseMicroUsd, oracle.priceE8)) : "—";
-              const selected = tray.includes(card.index);
-              const blocked = !selected && Boolean(lead) && lead?.id !== card.catalogId;
-              return (
-                <CardArt
-                  key={`${card.index}-${card.serial}`}
-                  card={meta}
-                  serial={card.serial}
-                  valueLabel={value}
-                  tick={tick}
-                  selected={selected}
-                  dimmed={blocked}
-                  disabled={!ready || busy || blocked}
-                  onClick={() => onCardClick(card)}
-                />
-              );
-            })}
-          </div>
-          {cards.length === 0 ? <p className="hint">{status}</p> : null}
-        </section>
+        </div>
 
-        <aside className="machine">
-          <div className="machine-kicker">
-            <span>Trade-up machine</span>
-            <span>Duplicates only · 3–5 cards</span>
+        <div className={`eq ${merging ? "merging" : ""}`}>
+          {Array.from({ length: visibleSlots }, (_, index) => {
+            const slotted = trayCards[index];
+            const meta = slotted ? catalogById(slotted.catalogId) : undefined;
+            const mergeClass =
+              merging && slotted
+                ? index === 0
+                  ? "merge-left"
+                  : index === trayCards.length - 1
+                    ? "merge-right"
+                    : "merge-mid"
+                : "";
+            return (
+              <div
+                className={`slotwrap ${slotted ? "slot-card" : ""} ${mergeClass}`}
+                key={`slot-${index}`}
+                ref={(node) => {
+                  slotRefs.current[index] = node;
+                }}
+              >
+                <div className="slot-tag">{index >= 3 ? `Boost ${index - 2}` : `Slot ${index + 1}`}</div>
+                {slotted && meta ? (
+                  <GradedSlab
+                    card={meta}
+                    serial={slotted.serial}
+                    size="slot"
+                    valueLabel={
+                      oracle ? formatUsd(liveValueMicroUsd(meta.baseMicroUsd, oracle.priceE8)) : "—"
+                    }
+                    tick={tick}
+                    popping={popIndex === slotted.index}
+                    onRemove={() => onCardClick(slotted)}
+                    disabled={!ready || busy || drawing}
+                  />
+                ) : (
+                  <div className="empty-slot">{index >= 3 ? "Optional" : "Empty"}</div>
+                )}
+              </div>
+            );
+          })}
+
+          <div className="conn">
+            <div className="conn-eq mono">{Math.max(tray.length, 3)} → 1</div>
+            <svg width="60" height="20" viewBox="0 0 60 20" aria-hidden="true">
+              <path
+                d="M2 10 H52 M44 3 L52 10 L44 17"
+                stroke="#111315"
+                strokeWidth="2"
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </div>
 
-          <div className="slots">
-            {Array.from({ length: 5 }, (_, index) => {
-              const slotted = trayCards[index];
-              const meta = slotted ? catalogById(slotted.catalogId) : undefined;
-              return (
-                <div className="slot" key={`slot-${index}`}>
-                  {slotted && meta ? (
-                    <CardArt
-                      card={meta}
-                      serial={slotted.serial}
-                      size="slot"
-                      onClick={() => onCardClick(slotted)}
-                    />
+          <div className="slotwrap">
+            <div className="slot-tag">Outcome</div>
+            <article className={`gs outcome-slab ${drawing ? "pulse" : ""}`}>
+              <div className="inner">
+                <div className="cert">
+                  <span className="bl">
+                    TRADEUP <span>· S01</span>
+                  </span>
+                  <span className="sn mono">#???</span>
+                  <span className="rp" style={{ background: "#0F9D58", color: "#fff" }}>
+                    {nextTierLabel.toUpperCase()}
+                  </span>
+                </div>
+                <div className="win">
+                  <SealedPoster uid="outcome-seal" />
+                </div>
+                <div className="outcome-odds">
+                  {drawing ? (
+                    <div className="draw-copy">
+                      <span className="live-dot" />
+                      MagicBlock VRF · Drawing…
+                    </div>
+                  ) : odds.length > 0 ? (
+                    odds.map((row) => {
+                      const meta = catalogById(row.id);
+                      if (!meta) return null;
+                      return (
+                        <div className="row" key={row.id}>
+                          <span style={{ display: "flex", alignItems: "center", gap: 7, fontWeight: 550 }}>
+                            <b
+                              className="swatch"
+                              style={{ background: RARITY_PALETTE[meta.rarity].frame }}
+                            />
+                            {row.name}
+                          </span>
+                          <span className="mono" style={{ fontWeight: 650 }}>
+                            {row.percent.toFixed(0)}%
+                          </span>
+                        </div>
+                      );
+                    })
                   ) : (
-                    <span>{index >= 3 ? "optional +boost" : "slot"}</span>
+                    <div className="row">
+                      <span className="muted">Slot 3 duplicates</span>
+                      <span className="mono">—</span>
+                    </div>
                   )}
                 </div>
-              );
-            })}
-          </div>
-
-          <div className="bundle-value">
-            <strong>{formatUsd(bundleSum)}</strong>
-            {tick ? <span className={`tick-arrow ${tick}`}>{tick === "up" ? "▲" : "▼"}</span> : null}
-          </div>
-
-          <div className="meter-track" aria-hidden="true">
-            <div className="meter-zone" style={{ width: `${upgradePct}%`, background: "#4A5056" }} />
-            <div
-              className="meter-zone"
-              style={{ width: `${Math.max(0, shiftPct - upgradePct)}%`, background: RARITY_PALETTE[nextTier].frame }}
-            />
-            <div
-              className="meter-zone"
-              style={{ width: `${Math.max(0, 100 - shiftPct)}%`, background: RARITY_PALETTE[shiftTier].frame }}
-            />
-            <div className={`meter-needle ${tick ? "pulse" : ""}`} style={{ left: `${needlePct}%` }} />
-          </div>
-          <div className="meter-labels">
-            <span>{formatUsd(thresholds.upgrade)} {RARITY_LABEL[nextTier]}</span>
-            <span>
-              {thresholds.shift !== thresholds.upgrade
-                ? `${formatUsd(thresholds.shift)} ${RARITY_LABEL[shiftTier]}`
-                : "Mythic cap"}
-            </span>
-          </div>
-          <p className="status-line">{meterStatus}</p>
-
-          <p className="odds-label">Locked tier odds</p>
-          {odds.length > 0 ? (
-            <>
-              <div className="odds-bar">
-                {odds.map((row) => {
-                  const meta = catalogById(row.id);
-                  return (
-                    <div
-                      key={row.id}
-                      className="odds-seg"
-                      style={{
-                        width: `${100 / odds.length}%`,
-                        background: meta ? RARITY_PALETTE[meta.rarity].frame : "#4A5056",
-                      }}
-                    />
-                  );
-                })}
               </div>
-              <div className="odds-legend">
-                {odds.map((row) => {
-                  const meta = catalogById(row.id);
-                  if (!meta) return null;
-                  return (
-                    <div className="odds-item" key={row.id}>
-                      <CardArt card={meta} serial={0} size="thumb" />
-                      <span>
-                        {row.name} {row.percent.toFixed(0)}%
+            </article>
+          </div>
+        </div>
+
+        <div className="tray-bottom">
+          <div className="odds-block">
+            <div className="odds-kicker">Live odds</div>
+            <div className="odds-bar">
+              {rarityOdds.length > 0 ? (
+                rarityOdds.map((row) => (
+                  <div
+                    key={row.rarity}
+                    className="odds-seg"
+                    style={{
+                      width: `${row.percent}%`,
+                      background: RARITY_PALETTE[row.rarity].frame,
+                    }}
+                  />
+                ))
+              ) : (
+                <div className="odds-seg" style={{ width: "100%", background: "#E2E6EA" }} />
+              )}
+            </div>
+            <div className="odds-legend">
+              {odds.length > 0
+                ? odds.map((row) => {
+                    const meta = catalogById(row.id);
+                    if (!meta) return null;
+                    return (
+                      <span className="item" key={row.id}>
+                        <b className="swatch" style={{ background: RARITY_PALETTE[meta.rarity].frame }} />
+                        <span className="muted">{row.name}</span>
+                        <span className="mono" style={{ fontWeight: 600 }}>
+                          {row.percent.toFixed(0)}%
+                        </span>
                       </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </>
-          ) : (
-            <p className="odds-note">Odds appear once 3 duplicates are slotted.</p>
-          )}
-          <p className="odds-note">Tier is locked by the formula. VRF picks which card in that tier.</p>
-
+                    );
+                  })
+                : (
+                  <span className="muted">Odds appear once 3 duplicate cards are slotted.</span>
+                )}
+            </div>
+            <div className="odds-note">Odds shift live with MagicBlock ER SOL/USD</div>
+          </div>
           <button
-            className="keycap"
+            className={`trade-btn ${quote ? "ready" : ""}`}
             type="button"
             disabled={!ready || busy || !quote || Boolean(reveal) || drawing}
             onClick={onConfirm}
           >
-            Confirm trade-up
+            Trade Up Now <span style={{ fontSize: 20 }}>→</span>
           </button>
-          <button className="text-btn" type="button" onClick={onClear} disabled={!ready || busy || tray.length === 0}>
+        </div>
+      </section>
+
+      {tray.length > 0 ? (
+        <p className="status-line">
+          <button className="outline-btn" type="button" onClick={onClear} disabled={!ready || busy || drawing}>
             Clear tray
           </button>
-          {!quote ? <p className="status-line">Confirm unlocks at 3 duplicate cards.</p> : null}
+        </p>
+      ) : null}
+      <p className="status-line">{status}</p>
+      {error ? <p className="status-line error">{error}</p> : null}
 
-          <ol className="stepper">
-            {STEPPER.map((label, index) => (
-              <li key={label} className={stepperClass(index)}>
-                {label}
-              </li>
-            ))}
-          </ol>
-
-          <details className="trail">
-            <summary>On-chain trail ({steps.length} txs)</summary>
-            <ol>
-              {steps.map((step) => (
-                <li key={`${step.label}-${step.signature}`}>
-                  <span>{step.label}</span>
-                  {step.explorer ? (
-                    <a href={step.explorer} target="_blank" rel="noreferrer">
-                      {shortSig(step.signature)}
-                    </a>
-                  ) : (
-                    <span className="mono">{shortSig(step.signature)}</span>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </details>
-
-          <p className="status-line">{status}</p>
-          {error ? <p className="status-line">{error}</p> : null}
-        </aside>
-      </div>
+      <section className="binder">
+        <div className="bhead">
+          <div className="title">
+            YOUR BINDER <span className="muted" style={{ fontWeight: 500 }}>({binderCards.length} CARDS)</span>
+          </div>
+          <div className="muted" style={{ fontSize: 13 }}>
+            Click any card to slot it
+          </div>
+        </div>
+        <div className="brow">
+          {binderCards.map((card) => {
+            const meta = catalogById(card.catalogId);
+            if (!meta) return null;
+            const value =
+              oracle != null ? formatUsd(liveValueMicroUsd(meta.baseMicroUsd, oracle.priceE8)) : "—";
+            return (
+              <div
+                key={`${card.index}-${card.serial}`}
+                ref={(node) => {
+                  binderRefs.current[card.index] = node;
+                }}
+              >
+                <GradedSlab
+                  card={meta}
+                  serial={card.serial}
+                  valueLabel={value}
+                  tick={tick}
+                  disabled={!ready || busy || drawing}
+                  onClick={() => onCardClick(card, binderRefs.current[card.index])}
+                  size="binder"
+                />
+              </div>
+            );
+          })}
+        </div>
+        {cards.length === 0 ? <p className="hint">{status}</p> : null}
+      </section>
 
       <footer className="footer-note">
         Cards are devnet test collectibles running on Solana devnet and MagicBlock Ephemeral Rollups.
-        They are not physical graded cards. Up to 98% of opened cards on on-chain gacha platforms are
-        sold back immediately, a figure Collector Crypt’s CEO gave Barron’s. Tradeup replaces that
-        instant dump with a provably fair trade-up.
+        They are not physical graded cards. Trade in 3–5 duplicates for one rarer card you own on-chain.
       </footer>
+
+      {flight ? (
+        <div
+          className="fly-card"
+          style={{
+            left: (flight.to ?? flight.from).left,
+            top: (flight.to ?? flight.from).top,
+            width: (flight.to ?? flight.from).width,
+            height: (flight.to ?? flight.from).height,
+            transform: flight.to ? "scale(1.04)" : "scale(1.02)",
+          }}
+        >
+          <GradedSlab
+            card={flight.card}
+            serial={flight.serial}
+            valueLabel={flight.valueLabel}
+            size="slot"
+          />
+        </div>
+      ) : null}
 
       {drawing || reveal ? (
         <div className="reveal-stage" role="dialog" aria-modal="true" aria-label="Trade-up reveal">
-          {reveal && flipped ? (
-            <button className="skip" type="button" onClick={() => setFlipped(true)}>
-              Skip
-            </button>
-          ) : null}
-          <div className="reveal-inner">
-            {reveal && flipped ? (
-              <div
-                className={`burst ${reveal.tier >= 4 ? "mythic" : reveal.tier >= 3 ? "epic" : ""}`}
-                style={{ ["--burst" as string]: RARITY_PALETTE[reveal.card.rarity].frame }}
-              />
-            ) : null}
-            {!reveal ? (
-              <>
-                <div className="draw-row">
-                  {drawInputs.map((input) => (
-                    <CardArt key={input.serial} card={input.card} serial={input.serial} size="mini" />
-                  ))}
+          <div className="reveal-panel">
+            <div className="flip-scene">
+              <div className={`flip-card ${reveal && flipped ? "flipped" : ""}`}>
+                <div className="flip-face">
+                  <article className={`gs outcome-slab ${drawing ? "pulse" : ""}`} style={{ width: "100%", height: "100%" }}>
+                    <div className="inner">
+                      <div className="cert">
+                        <span className="bl">
+                          TRADEUP <span>· S01</span>
+                        </span>
+                        <span className="sn mono">#???</span>
+                        <span className="rp" style={{ background: "#0F9D58", color: "#fff" }}>
+                          SEALED
+                        </span>
+                      </div>
+                      <div className="win">
+                        <SealedPoster uid="reveal-seal" />
+                      </div>
+                    </div>
+                  </article>
                 </div>
-                <div className="reveal-card-wrap">
-                  <div className="wobble">
-                    <CardArt
-                      card={drawInputs[0]?.card ?? catalogById(1)!}
-                      serial={0}
+                <div className="flip-face back">
+                  {reveal ? (
+                    <GradedSlab
+                      card={reveal.card}
+                      serial={reveal.serial}
                       size="reveal"
-                      faceDown
+                      valueLabel={
+                        oracle ? formatUsd(liveValueMicroUsd(reveal.card.baseMicroUsd, oracle.priceE8)) : undefined
+                      }
                     />
-                  </div>
+                  ) : null}
                 </div>
-                <div className="reveal-dock">
-                  <p className="reveal-title">VRF drawing…</p>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="reveal-card-wrap">
-                  <div className={flipped ? "flip-in" : "wobble"}>
-                    {flipped ? (
-                      <CardArt
-                        card={reveal.card}
-                        serial={reveal.serial}
-                        size="reveal"
-                        valueLabel={
-                          oracle ? formatUsd(liveValueMicroUsd(reveal.card.baseMicroUsd, oracle.priceE8)) : undefined
-                        }
-                      />
-                    ) : (
-                      <CardArt card={reveal.card} serial={reveal.serial} size="reveal" faceDown />
-                    )}
+              </div>
+            </div>
+            <div className="reveal-copy">
+              {!reveal ? (
+                <>
+                  <div className="kicker">VRF DRAW</div>
+                  <h2>Drawing your next card</h2>
+                  <p className="reveal-value muted">
+                    {drawInputs.length} cards sliding in · MagicBlock VRF · Drawing…
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div
+                    className="kicker"
+                    style={{ color: RARITY_PALETTE[reveal.tier as 0 | 1 | 2 | 3 | 4].frame }}
+                  >
+                    {RARITY_LABEL[reveal.tier as 0 | 1 | 2 | 3 | 4].toUpperCase()}
                   </div>
-                </div>
-                {flipped ? (
-                  <div className="reveal-dock">
-                    <h2 className="reveal-title">
-                      {RARITY_LABEL[reveal.tier as 0 | 1 | 2 | 3 | 4]} · {reveal.card.name} {formatSerial(reveal.serial)}
-                    </h2>
-                    <div className="reveal-chips">
-                      <span className="chip">Tier locked: {RARITY_LABEL[reveal.tier as 0 | 1 | 2 | 3 | 4]}</span>
-                      <span className="chip">Committed to Solana L1 ✓</span>
-                    </div>
-                    <div className="reveal-actions">
-                      {vrfStep ? (
-                        <span className="chip mono">VRF {shortSig(vrfStep.signature)}</span>
-                      ) : null}
-                      {commitStep?.explorer ? (
-                        <a href={commitStep.explorer} target="_blank" rel="noreferrer">
-                          Explorer proof
-                        </a>
-                      ) : null}
-                      <Link href="/verify">Verify this trade-up</Link>
-                      <button className="dock-primary" type="button" onClick={() => setReveal(null)}>
-                        Add to binder
-                      </button>
-                      <button className="dock-primary" type="button" onClick={onTradeAgain} disabled={busy}>
-                        Trade again
-                      </button>
-                    </div>
+                  <h2>
+                    {reveal.card.name} <span className="mono">{formatSerial(reveal.serial)}</span>
+                  </h2>
+                  <div className="reveal-value">
+                    <span className="mono" style={{ fontWeight: 650 }}>
+                      {oracle ? formatUsd(liveValueMicroUsd(reveal.card.baseMicroUsd, oracle.priceE8)) : "—"}
+                    </span>{" "}
+                    <span className="muted">· was {formatUsd(reveal.inputValue)} in</span>
                   </div>
-                ) : (
-                  <div className="reveal-dock">
-                    <p className="reveal-title">VRF drawing…</p>
+                  <div className="commit-pill">
+                    <b>✓</b> Committed to Solana L1
                   </div>
-                )}
-              </>
-            )}
+                  <div className="reveal-actions">
+                    <button className="btn-primary" type="button" onClick={() => void onTradeAgain()} disabled={busy}>
+                      Add to Binder
+                    </button>
+                    <Link className="btn-ghost" href="/verify">
+                      Verify Proof
+                    </Link>
+                    {commitStep?.explorer ? (
+                      <a className="btn-ghost" href={commitStep.explorer} target="_blank" rel="noreferrer">
+                        Explorer
+                      </a>
+                    ) : vrfStep ? (
+                      <span className="btn-ghost">VRF {shortSig(vrfStep.signature)}</span>
+                    ) : null}
+                    <button className="btn-ghost" type="button" onClick={onTradeAgain} disabled={busy}>
+                      Trade again
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
       ) : null}
