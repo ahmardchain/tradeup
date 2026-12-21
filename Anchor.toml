@@ -1,0 +1,19 @@
+[toolchain]
+anchor_version = "1.0.2"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.devnet]
+tradeup = "GEbYRccRYLJfwkSwE84EjUTSDLMHQPXMBmYhexPo3aJ2"
+
+[programs.localnet]
+tradeup = "GEbYRccRYLJfwkSwE84EjUTSDLMHQPXMBmYhexPo3aJ2"
+
+[provider]
+cluster = "devnet"
+wallet = ".keys/deployer.json"
+
+[scripts]
+test = "cargo test -p tradeup"

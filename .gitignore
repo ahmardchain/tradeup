@@ -1,0 +1,22 @@
+# Build
+/target
+/app/.next
+/app/node_modules
+/app/out
+node_modules
+dist
+
+# Secrets and local keypairs — never commit
+.keys/
+**/*-keypair.json
+**/id.json
+.env
+.env.local
+app/.env.local
+
+# Local skill install
+.agents/
+
+# OS
+.DS_Store
+*.log

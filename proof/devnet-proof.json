@@ -1,0 +1,75 @@
+{
+  "programId": "GEbYRccRYLJfwkSwE84EjUTSDLMHQPXMBmYhexPo3aJ2",
+  "player": "EcFAiGwARyDT333wzZjvfWpCzapb5yeo65v7pY1XftzQ",
+  "binder": "3qmr3tECmrDFaXRpUdNvwuiuXqanrUDxCLbT2hftDkyb",
+  "session": "6VsRYcX2gU6srBRP6cGq5ZuDc9P74SEFB7ySgSAN1NyD",
+  "receipt": {
+    "inputCardIds": [
+      1,
+      2,
+      3,
+      0,
+      0
+    ],
+    "inputCount": 3,
+    "oraclePriceSnapshot": "5777439635",
+    "computedTier": 1,
+    "outputCardId": 13,
+    "outputCatalogId": 3,
+    "timestamp": "1797850801"
+  },
+  "fundPlayer": "5DE928xXHvyhsaVS4CZwmVkV1CZdUKr32TX7bAzXHzg6E353hGRtuKLZqoovU34hxzhrGh9tcJbWHrYr1pHUfxuc",
+  "explorer": {},
+  "steps": {
+    "initializeAndSeed": {
+      "signature": "5AaxmvsGeLRhadkfJ9fovi6JqvZAtabt2cQakA8QW4qr2cpNCrtTXJfPSMjdVTHfAZ22Gqxc7JhbbjSv3h4sdtQA",
+      "explorer": "https://explorer.solana.com/tx/5AaxmvsGeLRhadkfJ9fovi6JqvZAtabt2cQakA8QW4qr2cpNCrtTXJfPSMjdVTHfAZ22Gqxc7JhbbjSv3h4sdtQA?cluster=devnet",
+      "prepareReceipt": "5MSTTfLmMWuvrJYbTfyGUB2k8sNkj4qHWZPxHxDQ6J3ycqwGcvZkyrNrPKxf1PdPDEXCXQg2qwcZGJYhLG1qxfJ2"
+    },
+    "delegate": {
+      "binder": "MmeU6cJgmcKCBgcACP3xrzWbjqkLbLVVMaWeBRZRRb58SiQPHPMpQjDEcYUGHqAzAEnLYpTksfFiiSXSvS3Wi6K",
+      "session": "2c8qZPHUwxDzwq9shkBuFyT9hb23HTrdByTSVGbFNaMRmCPynbzLpNwiza7q1AL2yJ7vHLEtNHgDM97VXo2Fun3T",
+      "receipt": "3whyoYzu7dGRWJegNxkxLNbhJz4AVd5jK7ndSgXXnniBa7w19dmn1h4uB1dWsei9227diaE4ZGCHSQ2KBzF5Tsjf",
+      "explorerBinder": "https://explorer.solana.com/tx/MmeU6cJgmcKCBgcACP3xrzWbjqkLbLVVMaWeBRZRRb58SiQPHPMpQjDEcYUGHqAzAEnLYpTksfFiiSXSvS3Wi6K?cluster=devnet",
+      "er": "https://devnet-eu.magicblock.app/",
+      "validator": "MEUGGrYPxKk17hCr7wpT6s8dtNokZj5U2L57vjYMS8e"
+    },
+    "erSlots": [
+      "pG8dFDvanT9LY2WEZ8ZqBLmgFZx2F6b9vEd1V38KTe3k3EBhCJTxxfYy3p1cr21bsC1mrkh3jbV4zsQGE9EZump",
+      "DQ9izStwkogBvvNdhQrw6jtLsMGHxmQRELXV9VN7CCYepzWWNrqWa6iS2r89Be1NGhXB25hVYLjZEVWquCpaWE3",
+      "3R4f8HvqAyKENu7YvdeBVAXNb523YgpJygA4RdBfAf5gEoxYwikNWzuxqni8VcpwxdWNLYV7QJKdhAoSf96KFvEy"
+    ],
+    "confirmTradeup": {
+      "signature": "2R4pDAquL2gTq4ZBp6EYQ3WMAxv9ebgwdzExkJm29VxnUAV9w1fmWGY6ySy5phUHpuxz8RW4x1vHPyJHPsihfKTF",
+      "note": "ER transaction; oracle snapshot + VRF request"
+    },
+    "vrfCallbackObserved": "QPA9MokdgGLYoHrmAGyJ9S5qyU9TzAiDcvyVnT3YJZjeqzGE8piT47SSc8QeAQTNZK83sGQJUsv5St4ComJCpPn",
+    "undelegate": {
+      "erSignature": "3d3zyyWFgyqntxUJgjLkZ5sxCAUmffBqBAtyxukqBAq7nbWD4ASwxdr8nht32v6p55QExm7rbTDagsX4NHHXztxW",
+      "baseCommit": "3G4kH1yf6DMk7rKQJe5WSy3gnKBhaFkcX8AEVnpD5F8gVMocGCQyZYddMERGZodHzn71bPaG8itbtSwqX1uLJZvj",
+      "explorer": "https://explorer.solana.com/tx/3G4kH1yf6DMk7rKQJe5WSy3gnKBhaFkcX8AEVnpD5F8gVMocGCQyZYddMERGZodHzn71bPaG8itbtSwqX1uLJZvj?cluster=devnet"
+    },
+    "rejectedDuplicateSlot": {
+      "error": "The same binder slot cannot be submitted twice",
+      "signature": "5NoiqjRAhdi2Rf2P66PLw1cb6sJwrSU3EhgGA2GRXejednxbEor2pZNCecjSP1bUwQWhcFrC7NG8QsmsxYbUQhH7",
+      "errorCode": 6001,
+      "errorName": "DuplicateSlot",
+      "cluster": "magicblock-er-eu"
+    },
+    "rejectedVrfSpoof": {
+      "error": "Simulation failed. \nMessage: Transaction simulation failed: Error processing Instruction 0: custom program error: 0x7dc. \nLogs: \n[\n  \"Program GEbYRccRYLJfwkSwE84EjUTSDLMHQPXMBmYhexPo3aJ2 invoke [1]\",\n  \"Program log: Instruction: CallbackTradeup\",\n  \"Program log: AnchorError caused by account: vrf_program_identity. Error Code: ConstraintAddress. Error Number: 2012. Error Message: An address constraint was violated.\",\n  \"Program log: Left:\",\n  \"Program log: ASzucW8VTrFx64Nn5YWJTco8Uk5dxgaKeVFFqbZ5J6Jb\",\n  \"Program log: Right:\",\n  \"Program log: DkwcmLBswbKbfAA9tUpbSDJLC3JuJyHF5o7Kv4yAAuhn\",\n  \"Program GEbYRccRYLJfwkSwE84EjUTSDLMHQPXMBmYhexPo3aJ2 consumed 6689 of 200000 compute units\",\n  \"Program GEbYRccRYLJfwkSwE84EjUTSDLMHQPXMBmYhexPo3aJ2 failed: custom program error: 0x7dc\"\n]. \nCatch the `SendTransactionError` and call `getLogs()` on it for full details.",
+      "signature": ""
+    },
+    "vrfCallback": {
+      "signature": "QPA9MokdgGLYoHrmAGyJ9S5qyU9TzAiDcvyVnT3YJZjeqzGE8piT47SSc8QeAQTNZK83sGQJUsv5St4ComJCpPn",
+      "note": "VRF program callback on MagicBlock ER; burns inputs, mints output, writes TradeReceipt"
+    }
+  },
+  "binderOwnerAfterUndelegate": "GEbYRccRYLJfwkSwE84EjUTSDLMHQPXMBmYhexPo3aJ2",
+  "delegationProgram": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+  "deploy": {
+    "signature": "2WEM8wK17LzQaDz5WPwbvbTcwMv5ycFUWrNQWGfdhai1EihyfXdybLvjmrp1UPS8JLY9fGL12tgxZZipfJAk1DHk",
+    "programData": "FLMHxFephyMtdKiYuKYxZJinVvDZ9MyXqYg2ZvAYZjoB",
+    "explorer": "https://explorer.solana.com/tx/2WEM8wK17LzQaDz5WPwbvbTcwMv5ycFUWrNQWGfdhai1EihyfXdybLvjmrp1UPS8JLY9fGL12tgxZZipfJAk1DHk?cluster=devnet"
+  }
+}
