@@ -1,0 +1,42 @@
+import type { Metadata } from "next";
+import { IBM_Plex_Mono, IBM_Plex_Sans, Newsreader } from "next/font/google";
+import { BufferPolyfill } from "@/components/BufferPolyfill";
+import "./globals.css";
+
+const sans = IBM_Plex_Sans({
+  variable: "--font-sans",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+});
+
+const serif = Newsreader({
+  variable: "--font-serif",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+});
+
+const mono = IBM_Plex_Mono({
+  variable: "--font-mono",
+  subsets: ["latin"],
+  weight: ["400", "500"],
+});
+
+export const metadata: Metadata = {
+  title: "Tradeup",
+  description: "Trade in 3–5 duplicate collectible cards for one rarer card you own on Solana.",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en">
+      <body className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
+        <BufferPolyfill />
+        {children}
+      </body>
+    </html>
+  );
+}
