@@ -1,17 +1,28 @@
 # Tradeup
 
-Trade in 3–5 duplicate collectible cards for one rarer card you actually own on Solana. Up to 98% of opened cards on on-chain gacha platforms are sold back immediately, a figure Collector Crypt’s CEO gave Barron’s ([market report](https://crypticweb3.com/onchain-gacha-tokenized-collectibles-market-report/)). Tradeup replaces that instant dump with a provably fair on-chain trade-up.
+**Live app:** [https://tradeup-blitz.vercel.app](https://tradeup-blitz.vercel.app) · **Verify page:** [https://tradeup-blitz.vercel.app/verify](https://tradeup-blitz.vercel.app/verify) · **Program ID:** `GEbYRccRYLJfwkSwE84EjUTSDLMHQPXMBmYhexPo3aJ2`
 
-MagicBlock tech used: **Ephemeral Rollups** delegation, commit, and undelegation; **ER-only live oracle pricing** from the MagicBlock SOL/USD feed; **MagicBlock VRF** for the card reveal inside a tier that the program has already locked.
+Up to **98% of opened cards** on crypto gacha apps get sold back right away, a figure Collector Crypt’s CEO gave Barron’s ([market report](https://crypticweb3.com/onchain-gacha-tokenized-collectibles-market-report/)). Collectors rip a pack, pull low-tier duplicates, and immediately dump them. **Tradeup** replaces that instant buyback dump with a live, provably fair on-chain card trade-up machine on Solana: drop 3–5 duplicate cards in, watch live oracle-indexed values lock your upgrade tier, and mint one rarer card you actually own.
 
-## How to test in 90 seconds
+**MagicBlock tech used:**
+- **MagicBlock Ephemeral Rollups (ER):** Zero-fee card slotting, delegation, commit, and undelegation back to Solana L1.
+- **MagicBlock ER-only Live Oracle:** Real-time SOL/USD pricing from feed `ENYwebBThHzmzwPLAQvCucUTsjyfBSZdD9ViXksS4jPu` inside the rollup so card values and tier thresholds move with the live market.
+- **MagicBlock VRF:** Verifiable random selection of the output card inside the tier already locked by deterministic on-chain math.
 
-1. `cd app && npm install && npm run dev`
-2. Open `http://localhost:3000`. A burner wallet is created and funded. No login.
-3. Click three Harbor Finch cards, read the odds, and click **Confirm trade-up**.
-4. Open `/verify`, recompute the locked tier, and try the rejected-cheat buttons.
+## For judges (90-second no-wallet path)
 
-The starter binder is seeded on first load. Slotting happens on the MagicBlock Ephemeral Rollup. The finished binder and `TradeReceipt` commit back to Solana devnet.
+No wallet extension, no login, and no faucet hunting required:
+
+1. Open **[https://tradeup-blitz.vercel.app](https://tradeup-blitz.vercel.app)**. A browser burner wallet is created and auto-funded on Solana devnet via our funded server faucet, and your 12-card starter binder is seeded automatically.
+2. Click **three Harbor Finch** cards to slot them into the Trade-Up Machine. Watch the live ER oracle meter climb and lock the **Uncommon** tier with transparent 25% odds per card.
+3. Click **Confirm trade-up**. The binder runs on MagicBlock ER, snapshots the live oracle, triggers MagicBlock VRF, burns the duplicates, mints your new card, and commits back to Solana L1 in seconds.
+4. Click **Verify this trade-up** (or open **[/verify](https://tradeup-blitz.vercel.app/verify)**), click **Recompute tier** to independently verify the deterministic formula, and test the **Try to break it** rejected-cheat buttons.
+
+To run locally instead:
+
+```bash
+cd app && npm install && npm run dev
+```
 
 ## Verified devnet proof
 
@@ -19,11 +30,12 @@ Program ID: `GEbYRccRYLJfwkSwE84EjUTSDLMHQPXMBmYhexPo3aJ2`
 
 - Deploy: [2WEM8wK1…Ak1DHk](https://explorer.solana.com/tx/2WEM8wK17LzQaDz5WPwbvbTcwMv5ycFUWrNQWGfdhai1EihyfXdybLvjmrp1UPS8JLY9fGL12tgxZZipfJAk1DHk?cluster=devnet)
 - Initialize and seed binder: [5Aaxmv…sdtQA](https://explorer.solana.com/tx/5AaxmvsGeLRhadkfJ9fovi6JqvZAtabt2cQakA8QW4qr2cpNCrtTXJfPSMjdVTHfAZ22Gqxc7JhbbjSv3h4sdtQA?cluster=devnet)
-- Delegate binder to MagicBlock ER: [MmeU6c…i6K](https://explorer.solana.com/tx/MmeU6cJgmcKCBgcACP3xrzWbjqkLbLVVMaWeBRZRRb58SiQPHPMpQjDEcYUGHqAzAEnLYpTksfFiiSXSvS3Wi6K?cluster=devnet)
+- Delegate binder to MagicBlock ER: [MmeU6c…i6K](https://explorer.solana.com/tx/MmeU6cJgmcKCBgcACP3xrzWbjqkLbLVVMaWeBRZRRb58SiQPHPMpQjDEcYUGHqAzAEnLYpTksfFiiSXSv3Wi6K?cluster=devnet)
 - ER confirm, oracle snapshot, VRF request: `2R4pDAquL2gTq4ZBp6EYQ3WMAxv9ebgwdzExkJm29VxnUAV9w1fmWGY6ySy5phUHpuxz8RW4x1vHPyJHPsihfKTF`
 - VRF callback, burn duplicates, mint Slate Heron #013: `QPA9MokdgGLYoHrmAGyJ9S5qyU9TzAiDcvyVnT3YJZjeqzGE8piT47SSc8QeAQTNZK83sGQJUsv5St4ComJCpPn`
 - Commit and undelegate on L1: [3G4kH1…LJZvj](https://explorer.solana.com/tx/3G4kH1yf6DMk7rKQJe5WSy3gnKBhaFkcX8AEVnpD5F8gVMocGCQyZYddMERGZodHzn71bPaG8itbtSwqX1uLJZvj?cluster=devnet)
 - Rejected duplicate slot on the ER, error 6001: `5NoiqjRAhdi2Rf2P66PLw1cb6sJwrSU3EhgGA2GRXejednxbEor2pZNCecjSP1bUwQWhcFrC7NG8QsmsxYbUQhH7`
+- Live Vercel E2E trade-up commit (Ink Crane #013): [4JtpVv…xuiut](https://explorer.solana.com/tx/4JtpVviUaxcDoQCHXuEwFHBxBJwe75XXgdTvunbpduMmZM9vVCwjLESNdK4ccV3YY7xykN1F8Bb2kZHmpXwxuiut?cluster=devnet)
 
 Full signatures: [PROOF.md](PROOF.md). Machine-readable copy: `proof/devnet-proof.json` and `app/src/lib/proof-data.ts`.
 
@@ -48,7 +60,7 @@ Live pricing reads SOL/USD feed `ENYwebBThHzmzwPLAQvCucUTsjyfBSZdD9ViXksS4jPu` o
 
 ## Honest limits
 
-Cards are devnet test collectibles on Solana devnet and MagicBlock Ephemeral Rollups. They are not physical graded cards. The local faucet can run out of devnet SOL, and public airdrops are rate-limited. Each browser session is a single player binder.
+Cards are devnet test collectibles on Solana devnet and MagicBlock Ephemeral Rollups. They are not physical graded cards. The server faucet is funded on devnet and falls back to MagicBlock/devnet airdrops, which can still be rate-limited under heavy traffic. Each browser session is a single-player binder.
 
 ## What’s next
 
