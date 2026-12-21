@@ -31,13 +31,7 @@ function recompute(receipt: ReceiptView) {
   return computeTradeupTier(card.rarity, values);
 }
 
-const LIFECYCLE = [
-  "Binder ready",
-  "On rollup",
-  "Tier locked",
-  "VRF draw",
-  "L1 commit",
-];
+const LIFECYCLE = ["Binder ready", "On rollup", "Tier locked", "VRF draw", "L1 commit"];
 
 export default function VerifyPage() {
   const [sessionReceipts, setSessionReceipts] = useState<SessionReceipt[]>([]);
@@ -112,111 +106,127 @@ export default function VerifyPage() {
   const cheatRejected = cheat.toLowerCase().includes("rejected");
 
   return (
-    <main className="page">
-      <header className="masthead">
-        <div>
-          <p className="pitch">
-            <Link href="/">Tradeup</Link>
-          </p>
-          <h1 className="wordmark">Verify</h1>
-          <p className="pitch">Proof beats claims. Recompute a receipt, or try to break the program.</p>
+    <main className="page verify-page">
+      <header className="topbar">
+        <Link className="brand" href="/">
+          <span className="bars" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          TRADEUP
+        </Link>
+        <div className="top-center">
+          <div className="pill">
+            <span className="mono" style={{ fontWeight: 600 }}>
+              {PROGRAM_ID.slice(0, 4)}…{PROGRAM_ID.slice(-4)}
+            </span>
+            <span className="sep">·</span>
+            <span className="muted">Verify</span>
+          </div>
         </div>
-        <div className="meta-row">
-          <span className="pill mono">{PROGRAM_ID.slice(0, 4)}…{PROGRAM_ID.slice(-4)}</span>
-          <Link className="pill" href="/">
+        <div className="top-right">
+          <Link className="verify-link" href="/">
             Play
           </Link>
         </div>
       </header>
 
-      <section className="verify-panel">
-        <h2>Verified devnet lifecycle</h2>
-        <ol className="stepper" style={{ color: "var(--ink)" }}>
-          {LIFECYCLE.map((label) => (
-            <li key={label} className="done" style={{ color: "var(--ink)", borderTopColor: "#128A4B" }}>
-              {label}
-            </li>
-          ))}
-        </ol>
-        <details className="trail" style={{ color: "var(--muted)" }}>
-          <summary style={{ color: "var(--ink)" }}>On-chain trail ({VERIFIED_STEPS.length} txs)</summary>
-          <ol>
-            {VERIFIED_STEPS.map((step) => (
-              <li key={step.signature} style={{ borderBottomColor: "var(--line)" }}>
-                <span>{step.label}</span>
-                {step.explorer ? (
-                  <a href={step.explorer} target="_blank" rel="noreferrer" style={{ color: "var(--ink)" }}>
-                    Explorer
-                  </a>
-                ) : (
-                  <span className="mono">{step.signature.slice(0, 8)}…</span>
-                )}
+      <div className="verify-wrap">
+        <h1 style={{ margin: "8px 0 0", fontSize: 30, letterSpacing: "-0.02em" }}>Verify a trade-up</h1>
+        <p className="hint" style={{ marginTop: 8 }}>
+          Proof beats claims. Recompute a receipt, or try to break the program.
+        </p>
+
+        <section className="verify-panel">
+          <h2>Verified devnet lifecycle</h2>
+          <ol className="stepper">
+            {LIFECYCLE.map((label) => (
+              <li key={label} className="done">
+                {label}
               </li>
             ))}
           </ol>
-        </details>
-      </section>
+          <details className="trail">
+            <summary>On-chain trail ({VERIFIED_STEPS.length} txs)</summary>
+            <ol>
+              {VERIFIED_STEPS.map((step) => (
+                <li key={step.signature}>
+                  <span>{step.label}</span>
+                  {step.explorer ? (
+                    <a href={step.explorer} target="_blank" rel="noreferrer">
+                      Explorer
+                    </a>
+                  ) : (
+                    <span className="mono">{step.signature.slice(0, 8)}…</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </details>
+        </section>
 
-      <section className="verify-panel">
-        <h2>Receipts</h2>
-        {receipts.map((receipt, index) => {
-          const input = catalogById(receipt.inputCatalogId);
-          const output = catalogById(receipt.outputCatalogId);
-          return (
-            <article key={`${receipt.title}-${receipt.outputCardId}`} style={{ marginTop: 14 }}>
-              <strong>{receipt.title}</strong>
-              <div className="receipt-slabs">
-                {input
-                  ? receipt.inputSerials.slice(0, receipt.inputCount).map((serial) => (
-                      <CardArt key={`${receipt.title}-${serial}`} card={input} serial={serial} size="mini" />
-                    ))
-                  : null}
-                <span>→</span>
-                {output ? <CardArt card={output} serial={receipt.outputCardId} size="mini" /> : null}
-              </div>
-              <p className="hint">
-                Oracle {receipt.oraclePriceSnapshot} · locked {RARITY_LABEL[receipt.computedTier as 0 | 1 | 2 | 3 | 4]}
-              </p>
-              <button className="outline-btn" type="button" onClick={() => setSelected(index)}>
-                Select for recompute
-              </button>
-            </article>
-          );
-        })}
-        <button className="keycap" type="button" onClick={onRecompute}>
-          Recompute tier
-        </button>
-        {recomputed ? (
-          <p className={`result-chip ${recomputed.startsWith("Match") ? "ok" : "bad"}`}>{recomputed}</p>
-        ) : null}
-      </section>
-
-      <section className="verify-panel">
-        <h2>Try to break it</h2>
-        <p className="hint">
-          These buttons send real transactions. The program must reject a duplicate slot and a VRF
-          callback signed by anyone other than the MagicBlock identity PDA.
-        </p>
-        <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-          <button className="outline-btn" type="button" disabled={busy} onClick={() => runCheat("duplicate")}>
-            Submit the same slot twice
+        <section className="verify-panel">
+          <h2>Receipts</h2>
+          {receipts.map((receipt, index) => {
+            const input = catalogById(receipt.inputCatalogId);
+            const output = catalogById(receipt.outputCatalogId);
+            return (
+              <article key={`${receipt.title}-${receipt.outputCardId}`} style={{ marginTop: 14 }}>
+                <strong>{receipt.title}</strong>
+                <div className="receipt-slabs">
+                  {input
+                    ? receipt.inputSerials.slice(0, receipt.inputCount).map((serial) => (
+                        <CardArt key={`${receipt.title}-${serial}`} card={input} serial={serial} size="mini" />
+                      ))
+                    : null}
+                  <span>→</span>
+                  {output ? <CardArt card={output} serial={receipt.outputCardId} size="mini" /> : null}
+                </div>
+                <p className="hint">
+                  Oracle {receipt.oraclePriceSnapshot} · locked {RARITY_LABEL[receipt.computedTier as 0 | 1 | 2 | 3 | 4]}
+                </p>
+                <button className="outline-btn" type="button" onClick={() => setSelected(index)}>
+                  Select for recompute
+                </button>
+              </article>
+            );
+          })}
+          <button className="keycap" type="button" onClick={onRecompute}>
+            Recompute tier
           </button>
-          <button className="outline-btn" type="button" disabled={busy} onClick={() => runCheat("spoof")}>
-            Spoof the VRF callback
-          </button>
-        </div>
-        {cheat ? <p className={`result-chip ${cheatRejected ? "ok" : "bad"}`}>{cheat}</p> : null}
-        <p className="hint">
-          Recorded spoof rejection: {SPOOF_REJECTION.errorName} {SPOOF_REJECTION.errorNumber}. Expected
-          identity {SPOOF_REJECTION.expectedIdentity}.
-        </p>
-      </section>
+          {recomputed ? (
+            <p className={`result-chip ${recomputed.startsWith("Match") ? "ok" : "bad"}`}>{recomputed}</p>
+          ) : null}
+        </section>
 
-      <footer className="footer-note">
-        Cards are devnet test collectibles on Solana devnet and MagicBlock Ephemeral Rollups, not
-        physical graded cards. Ephemeral Rollup signatures are real MagicBlock transactions; Solana
-        Explorer links use cluster=devnet for base-layer signatures.
-      </footer>
+        <section className="verify-panel">
+          <h2>Try to break it</h2>
+          <p className="hint">
+            These buttons send real transactions. The program must reject a duplicate slot and a VRF
+            callback signed by anyone other than the MagicBlock identity PDA.
+          </p>
+          <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+            <button className="outline-btn" type="button" disabled={busy} onClick={() => runCheat("duplicate")}>
+              Submit the same slot twice
+            </button>
+            <button className="outline-btn" type="button" disabled={busy} onClick={() => runCheat("spoof")}>
+              Spoof the VRF callback
+            </button>
+          </div>
+          {cheat ? <p className={`result-chip ${cheatRejected ? "ok" : "bad"}`}>{cheat}</p> : null}
+          <p className="hint" style={{ marginTop: 10 }}>
+            Recorded spoof rejection: {SPOOF_REJECTION.errorName} {SPOOF_REJECTION.errorNumber}. Expected
+            identity {SPOOF_REJECTION.expectedIdentity}.
+          </p>
+        </section>
+
+        <footer className="footer-note" style={{ marginLeft: 0, marginRight: 0 }}>
+          Cards are devnet test collectibles on Solana devnet and MagicBlock Ephemeral Rollups, not
+          physical graded cards. Ephemeral Rollup signatures are real MagicBlock transactions; Solana
+          Explorer links use cluster=devnet for base-layer signatures.
+        </footer>
+      </div>
     </main>
   );
 }
