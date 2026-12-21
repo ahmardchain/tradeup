@@ -60,7 +60,7 @@ export function CardArt({
       </div>
       <div className="slab-art" style={{ background: palette.art }}>
         <div className={`slab-pattern pattern-${card.rarity}`} />
-        <CreatureArt kind={card.emblem} />
+        <CreatureArt kind={card.emblem} accent={palette.accent} />
       </div>
       <div className="slab-bar" style={{ background: palette.frame }} />
     </>
@@ -78,7 +78,7 @@ export function CardArt({
       <div className="slab-art" style={{ background: palette.art }}>
         <div className={`slab-pattern pattern-${card.rarity}`} />
         {card.rarity >= 2 ? <div className="slab-sheen" /> : null}
-        <CreatureArt kind={card.emblem} />
+        <CreatureArt kind={card.emblem} accent={palette.accent} />
       </div>
       <div className="slab-plate">
         <span>{card.name}</span>

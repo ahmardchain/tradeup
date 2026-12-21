@@ -578,7 +578,9 @@ export function TradeupApp() {
                     />
                   </div>
                 </div>
-                <p className="reveal-title">VRF drawing…</p>
+                <div className="reveal-dock">
+                  <p className="reveal-title">VRF drawing…</p>
+                </div>
               </>
             ) : (
               <>
@@ -599,7 +601,7 @@ export function TradeupApp() {
                   </div>
                 </div>
                 {flipped ? (
-                  <>
+                  <div className="reveal-dock">
                     <h2 className="reveal-title">
                       {RARITY_LABEL[reveal.tier as 0 | 1 | 2 | 3 | 4]} · {reveal.card.name} {formatSerial(reveal.serial)}
                     </h2>
@@ -617,16 +619,18 @@ export function TradeupApp() {
                         </a>
                       ) : null}
                       <Link href="/verify">Verify this trade-up</Link>
-                      <button type="button" onClick={() => setReveal(null)}>
+                      <button className="dock-primary" type="button" onClick={() => setReveal(null)}>
                         Add to binder
                       </button>
-                      <button type="button" onClick={onTradeAgain} disabled={busy}>
+                      <button className="dock-primary" type="button" onClick={onTradeAgain} disabled={busy}>
                         Trade again
                       </button>
                     </div>
-                  </>
+                  </div>
                 ) : (
-                  <p className="reveal-title">VRF drawing…</p>
+                  <div className="reveal-dock">
+                    <p className="reveal-title">VRF drawing…</p>
+                  </div>
                 )}
               </>
             )}
